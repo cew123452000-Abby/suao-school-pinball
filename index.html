@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>蘇澳國小彈珠台｜校園點燈挑戰</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;place-items:center;background:#0d162a;color:#fff2c2;font: bold 16px "PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none}
+body:before{content:"";position:absolute;inset:0;background:linear-gradient(#03061f55,transparent 65%,#10061970),url(campus.png) center/100% 100%;z-index:-1}
+header,nav,footer,section,aside{display:flex;align-items:center;justify-content:center}
+header{position:absolute;inset:20px 24px auto;justify-content:space-between}
+h1,button,section,aside,article{background:linear-gradient(#23324a,#101326);border:2px solid #ffcf75;box-shadow:0 3px 0 #733421,0 6px 16px #0b021790,inset 0 0 0 3px #0003}
+h1{margin:0;font:900 27px serif;letter-spacing:3px;border-radius:12px;padding:6px 14px;color:#ffdc85}
+nav,footer{gap:10px}
+button{color:inherit;font:inherit;border-radius:25px;height:46px;min-width:46px;cursor:pointer;display:grid;place-items:center;touch-action:none}
+button:hover{filter:brightness(1.2)}
+button:active,button.down{translate:0 3px;filter:brightness(1.35);box-shadow:0 1px #531e15}
+svg{width:23px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
+main{width:min(96vw,calc((100dvh - 148px)*.595),560px);position:relative;display:grid;justify-items:center;gap:6px}
+section{width:110%;max-width:98vw;height:60px;border-radius:14px;justify-content:space-around;background:radial-gradient(#69371866 1px,transparent 1px) 0 0/4px 4px,#160f19;color:#ffbc52;font-size:14px}
+strong{display:block;font:bold clamp(18px,3.2vh,29px)/1 monospace;letter-spacing:2px;text-shadow:0 0 10px #ff7b00}
+section div{text-align:center}
+#player{display:block;max-width:min(32vw,145px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#entry label{display:block;margin:18px 0 8px}
+#nickname{width:100%;height:48px;border:2px solid #ffcf75;border-radius:12px;background:#fff9eb;color:#18243a;font:inherit;text-align:center;user-select:text;-webkit-user-select:text;touch-action:auto}
+#nickname:focus{outline:3px solid #68d7ea;outline-offset:2px}
+#entry small{display:block;margin:12px 0 4px;font-weight:normal;color:#f7dfb7}
+#entry button:disabled{opacity:.58;cursor:default}
+article p{overflow-wrap:anywhere}
+#balls{display:flex;gap:4px;margin-top:4px}
+i{width:15px;height:15px;background:radial-gradient(circle at 33% 25%,white 8%,#a6c4dd 38%,#374261 62%,white);border-radius:50%}
+#task{color:#fff2bf;margin-top:3px}
+canvas{width:100%;display:block;aspect-ratio:440/740;background:linear-gradient(transparent 10%,#07384299 21%,#063b42 33%,#084953 60%,#063b42 71%,#07384288 86%,#14213555),url(campus.png) 85% top/auto 34% no-repeat,url(campus.png) left bottom/auto 75% no-repeat,#063b42;border-radius:48% 48% 6% 6% / 29% 29% 4% 4%;box-shadow:0 8px 36px #0b0018}
+aside{position:absolute;bottom:22%;white-space:nowrap;border-radius:30px;padding:8px 16px;background:#251124ed;font-size:clamp(14px,2.2vh,20px);pointer-events:none}
+footer{width:max(100%,300px);max-width:98vw}
+footer button{flex:1;height:46px;font-size:17px;white-space:nowrap}
+#fire,article button:first-of-type{background:linear-gradient(#ff7737,#b51d23);color:#fff7d2;text-shadow:0 1px 3px #660c0c}
+#fire{flex:1.55;position:relative;overflow:hidden}
+#bar{position:absolute;bottom:0;left:0;height:7px;background:#ffed71}
+dialog{background:none;border:none;padding:12px;color:inherit;width:min(390px,96vw)}
+dialog::backdrop{background:#070619a6;backdrop-filter:blur(4px)}
+article{border-radius:22px;padding:20px 24px;text-align:center}
+h2{margin:0;color:#ffcc6b}
+p{white-space:pre-line;line-height:1.8}
+article button{width:100%;margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:900px),(max-aspect-ratio:6/5){
+body:before{background-size:cover}
+body{padding-top:54px}
+header{inset:5px 8px auto}
+h1{font-size:clamp(15px,4.8vw,19px);letter-spacing:1px;padding:7px 9px}
+nav{gap:5px}nav button{height:42px;min-width:42px}
+main{width:min(96vw,calc((100dvh - 194px)*.595))}
+section{min-width:min(300px,98vw)}
+}
+@media(max-height:500px) and (orientation:landscape){
+body{padding:0}main{width:calc((100dvh - 86px)*.595)}
+section{min-width:275px}
+header{inset:5px 6px auto}h1{font-size:16px}nav{flex-direction:column}
+footer{position:fixed;bottom:10px;width:96vw;justify-content:space-between;pointer-events:none}
+footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0;bottom:60px;width:23vw}
+}
+</style>
+<header><h1>蘇澳國小彈珠台</h1><nav>
+<button id="help" aria-label="玩法說明" title="玩法說明" style="font-size:24px">?</button>
+<button id="sound" aria-label="切換音效" title="切換音效"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></svg></button>
+<button id="pause" title="暫停" aria-label="暫停"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5V19M16 5V19"/></svg></button>
+</nav></header>
+<main>
+<section><div><span id="player">得分</span><strong id="score">0000000</strong></div><div id="level"></div><div>剩餘球數<div id="balls"></div></div></section>
+<canvas width="880" height="1480" aria-label="彈珠台，按住蓄力，放開發射，點畫面左右側控制擋板"></canvas>
+<aside id="hint"></aside>
+<footer><button id="left">◀ 左擋板</button><button id="fire"><span>蓄力發射</span><b id="bar"></b></button><button id="right">右擋板 ▶</button></footer>
+</main>
+<dialog><article><h2></h2><p></p><button id="resume">繼續遊戲</button><button id="restart">重新開始</button><button id="change">換玩家</button></article></dialog>
+<dialog id="entry" aria-labelledby="welcome"><article>
+<h2 id="welcome">蘇澳國小彈珠台</h2>
+<form autocomplete="off">
+<label for="nickname">請輸入名字或暱稱</label>
+<input id="nickname" maxlength="12" required autofocus autocomplete="off" enterkeyhint="go" placeholder="例如 小彈珠" aria-describedby="note">
+<small id="note">最多 12 字，名字只在本次遊戲顯示。</small>
+<button type="submit" disabled>開始遊戲</button>
+</form></article></dialog>
+<script src="game.js"></script>
+</html>
