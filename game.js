@@ -12,51 +12,98 @@ let b,mode,score,level,lives,lit,passed,age,charge,travel,speed,time=0,saved,mut
 try{best=Number(localStorage.jiufenBest)||0}catch{}
 const keys=new Map(), held=k=>[...keys.values()].includes(k)
 const flips=[{x:91,d:1,key:'left'},{x:309,d:-1,key:'right'}]
-const rankDialog=$('#rankDialog'), rankKey='suao-school-pinball.top10.v1'
-let records=[], persistent=true
-function loadRanks(){
- if(!persistent)return
- try{
-  const data=JSON.parse(localStorage.getItem(rankKey)||'[]')
-  records=Array.isArray(data)?data.filter(r=>typeof r?.name==='string'&&r.name.length<=12&&Number.isSafeInteger(r.score)&&r.score>=0).slice(0,10):[]
- }catch{persistent=false}
+const rankDialog=$('#rankDialog'),roomInput=$('#room')
+const api='https://suao-pinball-ranks-8ebd36.abby114.chatgpt.site/ranks'
+const onlineGame=location.protocol==='https:'
+const validRoom=room=>/^[1-6](0[1-9]|[1-9][0-9])$/.test(room)
+let scope='school',boards={school:[],group:[]},notice='',serial=0,round=0
+const currentRoom=()=>validRoom(roomInput.value)?roomInput.value:''
+const playerName=()=>nickname.value.trim().normalize('NFKC')
+const validName=()=>/^[\p{Script=Han}a-zA-Z0-9]{1,12}$/u.test(playerName())
+const panels=document.querySelectorAll('.ranks')
+for(const panel of panels){
+ panel.innerHTML='<h3>前十名排行榜</h3><div class="switch"><button data-board="school">全校</button><button data-board="group">班級</button></div><small></small><ol></ol><small></small>'
+ for(const tab of panel.querySelectorAll('[data-board]'))tab.onclick=()=>{scope=tab.dataset.board;displayRanks();loadRanks()}
 }
 function displayRanks(){
- const active=$('#player').dataset.name
- for(const panel of document.querySelectorAll('.ranks')){
-  panel.innerHTML='<h3>本機排行榜</h3><small>前十名 ‧ 同暱稱取最高分</small><ol></ol><small></small>'
+ const active=$('#player').dataset.name,room=currentRoom()
+ for(const panel of panels){
+  for(const tab of panel.querySelectorAll('[data-board]'))tab.setAttribute('aria-pressed',tab.dataset.board===scope)
+  panel.querySelector('small').textContent=scope==='school'?'全校 ‧ 班級與暱稱':room?room+' 班 ‧ 同暱稱取最高分':'請先在開始畫面填入班級代號'
   const list=panel.querySelector('ol')
+  list.replaceChildren()
   for(let i=0;i<10;i++){
-   const r=records[i], row=document.createElement('li')
+   const r=boards[scope][i], row=document.createElement('li')
    row.innerHTML='<b></b><span></span><em></em>'
    row.firstChild.textContent=i+1
-   row.children[1].textContent=r?r.name:'—'
+   row.children[1].textContent=r?(scope==='school'?r.room+' ':'')+r.name:'—'
    row.lastChild.textContent=r?r.score.toLocaleString('zh-TW'):''
-   row.className=!r?'empty':r.name===active?'mine':''
+   row.className=!r?'empty':r.name===active&&r.room===room?'mine':''
    list.append(row)
   }
-  panel.lastChild.textContent=!persistent?'僅保留至本頁關閉':records.length?'同分時，先達成者優先':'完成一局，就有機會上榜！'
+  panel.lastChild.textContent=notice
  }
 }
-function recordResult(){
- loadRanks()
- const name=$('#player').dataset.name
- const previous=records.find(r=>r.name===name)
- if(!previous||previous.score<score){
-  records=records.filter(r=>r.name!==name)
-  records.push({name,score})
-  records.sort((a,b)=>b.score-a.score)
-  records.length=Math.min(10,records.length)
-  try{localStorage.setItem(rankKey,JSON.stringify(records))}catch{persistent=false}
+function deviceRanks(room,submission){
+ const key='suao-school-pinball.classes.v1'
+ let all=JSON.parse(localStorage.getItem(key)||'[]')
+ if(submission){
+  const previous=all.find(r=>r.room===room&&r.name===submission.name)
+  if(!previous||previous.score<submission.score){
+   all=all.filter(r=>r!==previous)
+   all.push({...submission,room})
+   all.sort((a,b)=>b.score-a.score)
+   const top=all.filter(r=>r.room===room).slice(0,10)
+   all=all.filter(r=>r.room!==room||top.includes(r))
+   localStorage.setItem(key,JSON.stringify(all))
+  }
  }
- displayRanks()
- const rank=records.findIndex(r=>r.name===name)
- return rank<0?'本局未進入前十名':'本機第 '+(rank+1)+' 名　個人最高 '+records[rank].score
+ return {school:all.slice(0,10),group:all.filter(r=>r.room===room)}
 }
-window.addEventListener('storage',e=>{if(e.key===rankKey||e.key===null){loadRanks();displayRanks()}})
+async function loadRanks(submission){
+ const request=++serial, room=currentRoom()
+ try{
+  let data
+  if(onlineGame){
+   const response=await fetch(api+'?room='+room,{method:submission?'POST':'GET',credentials:'omit',
+    headers:submission?{'Content-Type':'application/json'}:{},body:submission?JSON.stringify(submission):undefined,signal:AbortSignal.timeout(10000)})
+   if(!response.ok)throw Error()
+   data=await response.json()
+   if(!Array.isArray(data.school)||!Array.isArray(data.group))throw Error()
+  }else data=deviceRanks(room,submission)
+  if(request===serial){
+   boards=data;notice=onlineGame?'已同步 ‧ 同分先達成者優先':'離線版 ‧ 只顯示本機成績'
+   displayRanks()
+  }else if(submission&&room===currentRoom())loadRanks()
+  return data
+ }catch{
+  if(request===serial){notice=onlineGame?'連線失敗，未同步':'無法讀取本機紀錄';displayRanks()}
+  return null
+ }
+}
+async function recordResult(){
+ const id=round,name=$('#player').dataset.name,room=currentRoom()
+ $('#sync').textContent=onlineGame?'正在同步成績…':'正在儲存…'
+ $('#retry').hidden=true
+ const result=await loadRanks({name,score})
+ if(id!==round)return
+ if(!result){
+  $('#sync').textContent='成績尚未儲存，請重試。'
+  $('#retry').hidden=false;return
+ }
+ const rank=key=>{
+  const i=result[key].findIndex(r=>r.name===name&&r.room===room)
+  return i<0?'未入榜':'第 '+(i+1)+' 名'
+ }
+ $('#sync').textContent=(onlineGame?'已同步':'僅本機')+' ‧ 個人最高排名\n全校'+rank('school')+'　班級'+rank('group')
+}
+$('#retry').onclick=recordResult
+setInterval(()=>{
+ if(onlineGame&&!document.hidden&&(rankDialog.open||(!modal.open&&!entry.open&&!quiz.open&&$('#standings').offsetWidth)))loadRanks()
+},20000)
 for(const id of ['#viewRanks','#preview','#results']){
  $(id).onclick=()=>{
-  keys.clear();charge=0;loadRanks();displayRanks()
+  keys.clear();charge=0;displayRanks();loadRanks()
   rankDialog.showModal();rankDialog.scrollTop=0
  }
 }
@@ -74,13 +121,14 @@ function show(title,body,over=false){
  $('#resume').hidden=over;$('#restart').textContent=over?'再玩一次':'重新開始'
  modal.showModal()
 }
-function pause(){if(!modal.open)show('遊戲暫停','第 '+level+' 關　得分 '+score+'\n最高紀錄　'+Math.max(best,score))}
+function pause(){if(!modal.open)show('遊戲暫停','第 '+level+' 關　得分 '+score+'\n本機最高　'+Math.max(best,score))}
 $('#pause').onclick=pause
 $('#resume').onclick=()=>modal.close()
 function enterPlayer(){
  modal.close()
  keys.clear()
  nickname.value=''
+ roomInput.value='';scope='school';boards.group=[]
  $('#entry button').disabled=true
  $('#player').textContent='得分'
  delete $('#player').dataset.name
@@ -90,14 +138,20 @@ function enterPlayer(){
  entry.showModal()
 }
 entry.oncancel=e=>e.preventDefault()
-nickname.oninput=()=>{$('#entry button').disabled=!nickname.value.trim()}
+function checkPlayer(){
+ $('#entry button').disabled=!currentRoom()||!validName()
+ $('#formHint').textContent=roomInput.value&&!currentRoom()?'請填三位數班級代號，例如 301':nickname.value&&!validName()?'暱稱請使用中文、英文字母或數字':''
+}
+roomInput.oninput=()=>{serial++;boards.group=[];checkPlayer()}
+nickname.oninput=checkPlayer
+if(!onlineGame)$('#note').textContent='離線版只保存在這台裝置，請使用暱稱。'
 $('#entry form').onsubmit=e=>{
  e.preventDefault()
- const name=nickname.value.trim()
- if(!name)return
- $('#player').textContent=name
+ const name=playerName()
+ if(!validName()||!currentRoom())return
+ $('#player').textContent=currentRoom()+' '+name
  $('#player').dataset.name=name
- displayRanks()
+ displayRanks();loadRanks()
  nickname.value=''
  entry.close()
 }
@@ -220,9 +274,9 @@ $('#advance').onclick=()=>{
  else{level++;lives=3;next()}
 }
 
-function start(){score=0;level=1;lives=3;next()}
+function start(){round++;$('#sync').textContent='';$('#retry').hidden=true;$('#formHint').textContent='';score=0;level=1;lives=3;next()}
 function end(win){
- mode='end';hud();const rank=recordResult();show(win?'蘇澳國小全校點燈成功！':'本局結束','第 '+level+' 關　得分 '+score+'\n最高紀錄　'+best+'\n'+rank,true)
+ mode='end';hud();show(win?'蘇澳國小全校點燈成功！':'本局結束','第 '+level+' 關　得分 '+score+'\n本機最高　'+best,true);recordResult()
 }
 function press(id,k){
  if(quiz.open||rankDialog.open||entry.open||modal.open||keys.has(id))return

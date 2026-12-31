@@ -22,7 +22,7 @@ strong{display:block;font:bold clamp(18px,3.2vh,29px)/1 monospace;letter-spacing
 section div{text-align:center}
 #player{display:block;max-width:min(32vw,145px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #entry label{display:block;margin:18px 0 8px}
-#nickname{width:100%;height:48px;border:2px solid #ffcf75;border-radius:12px;background:#fff9eb;color:#18243a;font:inherit;text-align:center;user-select:text;-webkit-user-select:text;touch-action:auto}
+#room,#nickname{width:100%;height:48px;border:2px solid #ffcf75;border-radius:12px;background:#fff9eb;color:#18243a;font:inherit;text-align:center;user-select:text;-webkit-user-select:text;touch-action:auto}
 #nickname:focus{outline:3px solid #68d7ea;outline-offset:2px}
 #entry small{display:block;margin:12px 0 4px;font-weight:normal;color:#f7dfb7}
 #entry button:disabled{opacity:.58;cursor:default}
@@ -77,7 +77,7 @@ footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0
 #rankDialog{overflow:auto;touch-action:pan-y}
 #rankDialog article{padding:16px}
 #rankDialog li{min-height:clamp(28px,5dvh,44px)}
-#rankDialog button{position:sticky;bottom:3px}
+#rankDialog #back{position:sticky;bottom:3px}
 #viewRanks{display:none}
 @media(max-width:980px),(max-height:640px),(max-aspect-ratio:6/5){
  #standings{display:none}
@@ -106,6 +106,17 @@ footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0
  #options button{height:44px;font-size:22px}
  #feedback,#advance{margin-top:8px;font-size:15px}
 }
+.switch{display:flex;gap:8px;margin-bottom:8px}
+.switch button{margin:0;flex:1;height:40px;font-size:16px}
+.ranks .switch button[aria-pressed=false]{background:#182038;color:#ffdf92}
+.ranks .switch button[aria-pressed=true]{background:#ffd578;color:#322035;text-shadow:none}
+#sync{white-space:pre-line;color:#98f9e9;line-height:1.65}
+#formHint{color:#ffba88;font-size:14px}
+#entry label{margin-top:10px}
+#entry article{padding:16px}
+#standings{max-height:calc(100dvh - 164px);overflow-y:auto;touch-action:pan-y}
+#standings li{min-height:clamp(29px,calc(10dvh - 34px),46px)}
+@media(max-height:690px){#standings{display:none}#viewRanks{display:grid;font-size:14px}}
 </style>
 <header><h1>蘇澳國小彈珠台</h1><nav>
 <button id="viewRanks" aria-label="排行榜">排名</button>
@@ -118,18 +129,20 @@ footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0
 <canvas width="880" height="1480" aria-label="彈珠台，按住蓄力，放開發射，點畫面左右側控制擋板"></canvas>
 <aside id="hint"></aside>
 <footer><button id="left">◀ 左擋板</button><button id="fire"><span>蓄力發射</span><b id="bar"></b></button><button id="right">右擋板 ▶</button></footer>
-<article id="standings" class="ranks" aria-label="本機排行榜"></article>
+<article id="standings" class="ranks" aria-label="全校與班級排行榜"></article>
 </main>
-<dialog><article><h2></h2><p></p><button id="resume">繼續遊戲</button><button id="results">查看排行榜</button><button id="restart">重新開始</button><button id="change">換玩家</button></article></dialog>
+<dialog><article><h2></h2><p></p><div id="sync" role="status"></div><button id="retry" hidden>重新儲存</button><button id="resume">繼續遊戲</button><button id="results">查看排行榜</button><button id="restart">重新開始</button><button id="change">換玩家</button></article></dialog>
 <dialog id="entry" aria-labelledby="welcome"><article>
 <h2 id="welcome">蘇澳國小彈珠台</h2>
 <form autocomplete="off">
-<label for="nickname">請輸入名字或暱稱</label>
-<input id="nickname" maxlength="12" required autofocus autocomplete="off" enterkeyhint="go" placeholder="例如 小彈珠" aria-describedby="note">
-<small id="note">建議使用暱稱，最多 12 字。<br>前十名的暱稱和分數會保留在此瀏覽器。</small>
+<label for="room">班級代號（三年一班填 301）</label>
+<input id="room" placeholder="例如 301" maxlength="3" inputmode="numeric" required autofocus autocomplete="off">
+<label for="nickname">遊戲暱稱（最多 12 字）</label>
+<input id="nickname" maxlength="12" required autocomplete="off" enterkeyhint="go" placeholder="例如 小彈珠" aria-describedby="note">
+<small id="note">請勿輸入真名或學號。上榜的班級代號、暱稱和分數會公開顯示。</small><div id="formHint" role="status"></div>
 <button type="submit" disabled>開始遊戲</button>
 </form><button id="preview">查看排行榜</button></article></dialog>
-<dialog id="rankDialog" aria-label="本機排行榜"><article><div class="ranks"></div><button id="back">返回</button></article></dialog>
+<dialog id="rankDialog" aria-label="全校與班級排行榜"><article><div class="ranks"></div><button id="back">返回</button></article></dialog>
 <dialog id="quiz" aria-labelledby="progress" aria-describedby="sentence">
 <article>
 <h2 id="progress"></h2>
@@ -139,5 +152,5 @@ footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0
 <button id="advance" hidden>下一題</button>
 </article>
 </dialog>
-<script src="game.js?v=idioms-1"></script>
+<script src="game.js?v=school-1"></script>
 </html>
