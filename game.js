@@ -104,7 +104,7 @@ $('#entry form').onsubmit=e=>{
 $('#change').onclick=enterPlayer
 $('#restart').onclick=()=>{modal.close();start()}
 modal.oncancel=e=>{if(mode==='end')e.preventDefault()}
-$('#help').onclick=()=>show('怎麼玩？','按住球台或空白鍵蓄力，放開發射。\n點球台左右側，或按 ← → 操作擋板。\n\n先撞亮四盞燈籠，再穿過上方三條通道。進入中央光圈可直達未完成的通道。\n金星能彈球加分，開球後 5 秒內落球可救回一次。過關後補滿三球。\n\n共四關，按 P 暫停。')
+$('#help').onclick=()=>show('怎麼玩？','按住球台或空白鍵蓄力，放開發射。\n點球台左右側，或按 ← → 操作擋板。\n\n先撞亮四盞燈籠，再穿過上方三條通道。進入中央光圈可直達未完成的通道。\n金星能彈球加分，開球後 5 秒內落球可救回一次。每關完成後，選字填對五題成語，答錯可再試，不扣分。下一關補滿三球。\n\n共四關，按 P 暫停。')
 $('#sound').onclick=()=>{
  muted=!muted;$('#waves').setAttribute('d',muted?'M16 9L22 15M22 9L16 15':'M16 9Q19 12 16 15M19 5Q25 12 19 19')
  $('#sound').setAttribute('aria-pressed',String(muted));beep(650)
@@ -123,12 +123,109 @@ function next(){
  lit=new Set();passed=new Set();saved=false
  ready(level===1?'':'第 '+level+' 關・按住蓄力，放開發射')
 }
+const quiz=$('#quiz')
+// 每組對應一關，依序為成語、缺字位置（從 0 起算）、其他選項、例句、釋義。
+const idioms=[
+ [
+  ['七上八下',2,'九十六','明天要上臺演講，我的心裡＿，怎麼也睡不著。','形容心情忐忑不安。'],
+  ['大吃一驚',1,'吹喝跳','打開盒子，竟然跳出一隻青蛙，讓我＿。','形容感到非常驚訝。'],
+  ['手忙腳亂',2,'步頭眼','早上睡過頭，我＿地收拾書包，差點忘了帶作業。','形容慌張得不知如何是好。'],
+  ['一心一意',3,'力義億','他＿想當獸醫，天天閱讀照顧動物的書。','心思專一，沒有別的念頭。'],
+  ['五顏六色',1,'言岩形','走廊掛滿了＿的紙花，有紅的、黃的，也有藍的。','形容色彩豐富多樣。']
+ ],[
+  ['畫蛇添足',2,'天甜填','這幅畫已經很完整，再加上一排大字，反而是＿。','比喻多做了不必要的事，反而壞事。'],
+  ['守株待兔',1,'朱珠竹','想贏得比賽就要努力練習，不能＿，只靠運氣。','比喻不肯努力，只想靠運氣得到好處。'],
+  ['井底之蛙',3,'娃蝸魚','走訪各地後，我才知道自己以前像＿，見識太少了。','比喻見識狹窄的人。'],
+  ['亡羊補牢',2,'捕撲布','第一次忘記交作業後，我立刻做了提醒卡。現在＿，還來得及。','比喻出了差錯後及時補救，以免再犯。'],
+  ['對牛彈琴',2,'談探唱','我跟還不會說話的小弟弟解釋分數乘法，簡直是＿。','比喻對不懂的人講高深的道理，白費力氣。']
+ ],[
+  ['全神貫注',2,'灌慣冠','她＿地觀察葉脈，連下課鐘響了都沒發現。','把全部的精神集中在一件事上。'],
+  ['半途而廢',1,'圖塗徒','拼圖只剩下幾片了，我們再試試看，別＿。','事情做到一半就放棄。'],
+  ['持之以恆',3,'衡橫很','每天練習跳繩十分鐘，只要＿，就能慢慢進步。','長久堅持做一件事，不輕易中斷。'],
+  ['自告奮勇',2,'份憤分','老師問誰願意帶隊，小安立刻舉手，＿地接下任務。','主動提出要承擔任務。'],
+  ['齊心協力',2,'鞋脅斜','大家＿，一起把沉重的書櫃搬到教室後方。','大家團結一心，共同出力。']
+ ],[
+  ['豁然開朗',0,'活闊霍','走出幽暗的山洞，眼前＿，一大片草原映入眼簾。','形容眼前突然變得開闊明亮。'],
+  ['目不轉睛',3,'晴精晶','魔術師一拿起帽子，觀眾就＿地盯著他的手。','眼睛一直看著同一處，形容看得很專心。'],
+  ['恍然大悟',0,'晃慌光','聽完同學的解說，我才＿，原來題目問的是周長！','一下子明白了原先不懂的事。'],
+  ['迫不及待',2,'急即極','新書一到，我就＿地翻開第一頁。','心情急切，等不下去。'],
+  ['名副其實',1,'富付幅','這座花園四季都有花開，真是＿的花卉樂園。','名聲或稱號與實際情況相符。']
+ ]
+]
+function shuffle(items){
+ const a=[...items]
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[a[i],a[j]]=[a[j],a[i]]
+ }
+ return a
+}
+let questions,questionIndex,solved,firstTry,missed
+function beginQuiz(){
+ mode='quiz';keys.clear();charge=0;hud()
+ questionIndex=0;firstTry=0
+ questions=shuffle(idioms[level-1])
+ quiz.showModal()
+ renderQuestion()
+}
+function renderQuestion(){
+ solved=false;missed=false
+ const [word,index,others,sentence,meaning]=questions[questionIndex]
+ const answer=word[index]
+ $('#progress').textContent='第 '+level+' 關完成！　成語填空 '+(questionIndex+1)+' / 5'
+ const [before,after]=sentence.split('＿')
+ const blank=document.createElement('mark')
+ blank.textContent='？'
+ $('#idiom').replaceChildren(word.slice(0,index),blank,word.slice(index+1))
+ $('#sentence').replaceChildren(before,$('#idiom'),after)
+ $('#feedback').textContent='選一個字，完成句子中的成語。'
+ $('#advance').hidden=true
+ const options=$('#options')
+ options.replaceChildren()
+ for(const letter of shuffle(answer+others)){
+  const button=document.createElement('button')
+  button.textContent=letter
+  button.onclick=()=>{
+   if(solved||button.disabled)return
+   if(letter!==answer){
+    missed=true;button.disabled=true
+    $('#feedback').textContent='再試一次！提示：'+meaning
+    beep(240,.12,140)
+    options.querySelector('button:enabled').focus({preventScroll:true})
+    return
+   }
+   solved=true
+   if(!missed)firstTry++
+   blank.textContent=letter;button.className='correct'
+   for(const item of options.children)item.disabled=true
+   beep(550,.2,990)
+   const last=questionIndex===4
+   $('#feedback').textContent='答對了！'+meaning+(last?'\n本關首次答對 '+firstTry+' / 5 題':'')
+   $('#advance').textContent=!last?'下一題':level===4?'查看總成績':'前往第 '+(level+1)+' 關'
+   $('#advance').hidden=false
+   $('#advance').focus({preventScroll:true})
+  }
+  options.append(button)
+ }
+ options.firstChild.focus({preventScroll:true})
+ quiz.scrollTop=0
+}
+quiz.oncancel=e=>e.preventDefault()
+$('#advance').onclick=()=>{
+ if(!solved)return
+ solved=false
+ if(++questionIndex<5){renderQuestion();return}
+ quiz.close()
+ if(level===4)end(true)
+ else{level++;lives=3;next()}
+}
+
 function start(){score=0;level=1;lives=3;next()}
 function end(win){
  mode='end';hud();const rank=recordResult();show(win?'蘇澳國小全校點燈成功！':'本局結束','第 '+level+' 關　得分 '+score+'\n最高紀錄　'+best+'\n'+rank,true)
 }
 function press(id,k){
- if(rankDialog.open||entry.open||modal.open||keys.has(id))return
+ if(quiz.open||rankDialog.open||entry.open||modal.open||keys.has(id))return
  if(!ctx&&window.AudioContext)ctx=new AudioContext()
  if(ctx?.state==='suspended')ctx.resume()
  keys.set(id,k)
@@ -157,7 +254,7 @@ for(const el of [canvas,$('#fire'),$('#left'),$('#right')]){
 }
 const bindings={Space:'fire',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right'}
 window.onkeydown=e=>{
- if(rankDialog.open||entry.open||e.isComposing)return
+ if(quiz.open||rankDialog.open||entry.open||e.isComposing)return
  if(e.code==='KeyP'&&!e.repeat){if(!modal.open)pause();else if(mode!=='end')modal.close()}
  if(modal.open||!bindings[e.code])return
  e.preventDefault();if(!e.repeat)press(e.code,bindings[e.code])
@@ -237,8 +334,7 @@ function step(){
    else award(b.x,150,50)
    if(passed.size===3){
     score+=2000;beep(420,.7,1700)
-    if(level===4)end(true)
-    else{level++;lives=3;next()}
+    beginQuiz()
     return
    }
   }
@@ -366,7 +462,7 @@ function draw(){
 }
 let last=0,acc=0
 function frame(now){
- if(!rankDialog.open&&!entry.open&&!modal.open){
+ if(!quiz.open&&!rankDialog.open&&!entry.open&&!modal.open){
   acc+=Math.min(.05,(now-last)/1000)
   while(acc>=dt){step();acc-=dt}
   draw()

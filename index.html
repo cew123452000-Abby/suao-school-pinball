@@ -88,6 +88,24 @@ footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0
  nav{gap:3px}nav button{min-width:38px}
 }
 @media(max-height:500px) and (orientation:landscape){nav{flex-direction:row}}
+#quiz{width:min(510px,98vw);overflow:auto;touch-action:pan-y}
+#quiz article{padding:22px}
+#progress{color:#ffda83;font-size:clamp(17px,4.6vw,21px)}
+#sentence{background:#fff6dd;color:#2d2531;font-size:clamp(19px,4.7vw,23px);line-height:1.85;padding:14px 16px;border-radius:14px;margin:16px 0;text-align:left;line-break:strict}
+#idiom{white-space:nowrap;color:#075e64}
+#idiom mark{border-bottom:3px solid #b94519;background:#ffe39b;color:#a3360f;padding:0 3px}
+#options{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#options button{height:60px;border-radius:15px;font-size:29px;margin:0;background:linear-gradient(#36587b,#142a49)}
+#options button:disabled{opacity:.36}
+#options button.correct{background:#066961;opacity:1}
+#feedback{white-space:pre-line;margin:16px 0 0;line-height:1.6;font-size:17px}
+#advance{margin-top:15px}
+@media(max-height:500px){
+ #quiz article{padding:10px 16px}
+ #sentence{font-size:18px;line-height:1.5;margin:8px 0;padding:7px 10px}
+ #options button{height:44px;font-size:22px}
+ #feedback,#advance{margin-top:8px;font-size:15px}
+}
 </style>
 <header><h1>蘇澳國小彈珠台</h1><nav>
 <button id="viewRanks" aria-label="排行榜">排名</button>
@@ -112,5 +130,14 @@ footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0
 <button type="submit" disabled>開始遊戲</button>
 </form><button id="preview">查看排行榜</button></article></dialog>
 <dialog id="rankDialog" aria-label="本機排行榜"><article><div class="ranks"></div><button id="back">返回</button></article></dialog>
-<script src="game.js?v=top10-1"></script>
+<dialog id="quiz" aria-labelledby="progress" aria-describedby="sentence">
+<article>
+<h2 id="progress"></h2>
+<div id="sentence"><span id="idiom"></span></div>
+<div id="options" role="group" aria-label="選字填空"></div>
+<div id="feedback" role="status"></div>
+<button id="advance" hidden>下一題</button>
+</article>
+</dialog>
+<script src="game.js?v=idioms-1"></script>
 </html>
