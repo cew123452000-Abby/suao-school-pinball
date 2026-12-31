@@ -60,8 +60,37 @@ header{inset:5px 6px auto}h1{font-size:16px}nav{flex-direction:column}
 footer{position:fixed;bottom:10px;width:96vw;justify-content:space-between;pointer-events:none}
 footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0;bottom:60px;width:23vw}
 }
+#standings{position:absolute;left:calc(100% + 32px);top:50%;transform:translateY(-50%);width:clamp(240px,22vw,312px);padding:16px;background:linear-gradient(#183654f7,#0c172df7)}
+.ranks h3{margin:0 0 8px;font-size:22px;letter-spacing:2px;color:#ffda80}
+.ranks small{display:block;color:#cfdfef;font-size:13px}
+.ranks ol{margin:12px 0;padding:0}
+.ranks li{display:grid;grid-template-columns:27px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:clamp(32px,4.8dvh,46px);padding:3px 4px;border-bottom:1px solid #ffffff20;text-align:left;color:#fff}
+.ranks li b{font:700 14px/23px system-ui;border-radius:50%;width:23px;background:#374561;text-align:center}
+.ranks li:nth-child(-n+3) b{background:#ffda70;color:#422913}
+.ranks li:nth-child(2) b{background:#d9e7fa}
+.ranks li:nth-child(3) b{background:#f5a372}
+.ranks li span{font-size:15px;overflow-wrap:anywhere;line-height:1.15}
+#standings li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranks li em{font:700 16px monospace;color:#ffda80}
+.ranks li.mine{background:#146260;border-radius:8px}
+.ranks li.empty{color:#93a5b9}
+#rankDialog{overflow:auto;touch-action:pan-y}
+#rankDialog article{padding:16px}
+#rankDialog li{min-height:clamp(28px,5dvh,44px)}
+#rankDialog button{position:sticky;bottom:3px}
+#viewRanks{display:none}
+@media(max-width:980px),(max-height:640px),(max-aspect-ratio:6/5){
+ #standings{display:none}
+ #viewRanks{display:grid;font-size:14px}
+}
+@media(max-width:360px){
+ h1{font-size:14px;padding:8px 4px;letter-spacing:0}
+ nav{gap:3px}nav button{min-width:38px}
+}
+@media(max-height:500px) and (orientation:landscape){nav{flex-direction:row}}
 </style>
 <header><h1>蘇澳國小彈珠台</h1><nav>
+<button id="viewRanks" aria-label="排行榜">排名</button>
 <button id="help" aria-label="玩法說明" title="玩法說明" style="font-size:24px">?</button>
 <button id="sound" aria-label="切換音效" title="切換音效"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></svg></button>
 <button id="pause" title="暫停" aria-label="暫停"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5V19M16 5V19"/></svg></button>
@@ -71,15 +100,17 @@ footer button{pointer-events:auto;max-width:23vw}#fire{position:absolute;right:0
 <canvas width="880" height="1480" aria-label="彈珠台，按住蓄力，放開發射，點畫面左右側控制擋板"></canvas>
 <aside id="hint"></aside>
 <footer><button id="left">◀ 左擋板</button><button id="fire"><span>蓄力發射</span><b id="bar"></b></button><button id="right">右擋板 ▶</button></footer>
+<article id="standings" class="ranks" aria-label="本機排行榜"></article>
 </main>
-<dialog><article><h2></h2><p></p><button id="resume">繼續遊戲</button><button id="restart">重新開始</button><button id="change">換玩家</button></article></dialog>
+<dialog><article><h2></h2><p></p><button id="resume">繼續遊戲</button><button id="results">查看排行榜</button><button id="restart">重新開始</button><button id="change">換玩家</button></article></dialog>
 <dialog id="entry" aria-labelledby="welcome"><article>
 <h2 id="welcome">蘇澳國小彈珠台</h2>
 <form autocomplete="off">
 <label for="nickname">請輸入名字或暱稱</label>
 <input id="nickname" maxlength="12" required autofocus autocomplete="off" enterkeyhint="go" placeholder="例如 小彈珠" aria-describedby="note">
-<small id="note">最多 12 字，名字只在本次遊戲顯示。</small>
+<small id="note">建議使用暱稱，最多 12 字。<br>前十名的暱稱和分數會保留在此瀏覽器。</small>
 <button type="submit" disabled>開始遊戲</button>
-</form></article></dialog>
-<script src="game.js"></script>
+</form><button id="preview">查看排行榜</button></article></dialog>
+<dialog id="rankDialog" aria-label="本機排行榜"><article><div class="ranks"></div><button id="back">返回</button></article></dialog>
+<script src="game.js?v=top10-1"></script>
 </html>

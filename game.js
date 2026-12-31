@@ -12,6 +12,55 @@ let b,mode,score,level,lives,lit,passed,age,charge,travel,speed,time=0,saved,mut
 try{best=Number(localStorage.jiufenBest)||0}catch{}
 const keys=new Map(), held=k=>[...keys.values()].includes(k)
 const flips=[{x:91,d:1,key:'left'},{x:309,d:-1,key:'right'}]
+const rankDialog=$('#rankDialog'), rankKey='suao-school-pinball.top10.v1'
+let records=[], persistent=true
+function loadRanks(){
+ if(!persistent)return
+ try{
+  const data=JSON.parse(localStorage.getItem(rankKey)||'[]')
+  records=Array.isArray(data)?data.filter(r=>typeof r?.name==='string'&&r.name.length<=12&&Number.isSafeInteger(r.score)&&r.score>=0).slice(0,10):[]
+ }catch{persistent=false}
+}
+function displayRanks(){
+ const active=$('#player').dataset.name
+ for(const panel of document.querySelectorAll('.ranks')){
+  panel.innerHTML='<h3>本機排行榜</h3><small>前十名 ‧ 同暱稱取最高分</small><ol></ol><small></small>'
+  const list=panel.querySelector('ol')
+  for(let i=0;i<10;i++){
+   const r=records[i], row=document.createElement('li')
+   row.innerHTML='<b></b><span></span><em></em>'
+   row.firstChild.textContent=i+1
+   row.children[1].textContent=r?r.name:'—'
+   row.lastChild.textContent=r?r.score.toLocaleString('zh-TW'):''
+   row.className=!r?'empty':r.name===active?'mine':''
+   list.append(row)
+  }
+  panel.lastChild.textContent=!persistent?'僅保留至本頁關閉':records.length?'同分時，先達成者優先':'完成一局，就有機會上榜！'
+ }
+}
+function recordResult(){
+ loadRanks()
+ const name=$('#player').dataset.name
+ const previous=records.find(r=>r.name===name)
+ if(!previous||previous.score<score){
+  records=records.filter(r=>r.name!==name)
+  records.push({name,score})
+  records.sort((a,b)=>b.score-a.score)
+  records.length=Math.min(10,records.length)
+  try{localStorage.setItem(rankKey,JSON.stringify(records))}catch{persistent=false}
+ }
+ displayRanks()
+ const rank=records.findIndex(r=>r.name===name)
+ return rank<0?'本局未進入前十名':'本機第 '+(rank+1)+' 名　個人最高 '+records[rank].score
+}
+window.addEventListener('storage',e=>{if(e.key===rankKey||e.key===null){loadRanks();displayRanks()}})
+for(const id of ['#viewRanks','#preview','#results']){
+ $(id).onclick=()=>{
+  keys.clear();charge=0;loadRanks();displayRanks()
+  rankDialog.showModal();rankDialog.scrollTop=0
+ }
+}
+$('#back').onclick=()=>rankDialog.close()
 function beep(f,d=.09,end=f){
  if(muted||!ctx)return
  let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime
@@ -34,6 +83,8 @@ function enterPlayer(){
  nickname.value=''
  $('#entry button').disabled=true
  $('#player').textContent='得分'
+ delete $('#player').dataset.name
+ loadRanks();displayRanks()
  $('p').textContent=''
  start();step();draw()
  entry.showModal()
@@ -45,6 +96,8 @@ $('#entry form').onsubmit=e=>{
  const name=nickname.value.trim()
  if(!name)return
  $('#player').textContent=name
+ $('#player').dataset.name=name
+ displayRanks()
  nickname.value=''
  entry.close()
 }
@@ -72,10 +125,10 @@ function next(){
 }
 function start(){score=0;level=1;lives=3;next()}
 function end(win){
- mode='end';hud();show(win?'蘇澳國小全校點燈成功！':'本局結束','第 '+level+' 關　得分 '+score+'\n最高紀錄　'+best,true)
+ mode='end';hud();const rank=recordResult();show(win?'蘇澳國小全校點燈成功！':'本局結束','第 '+level+' 關　得分 '+score+'\n最高紀錄　'+best+'\n'+rank,true)
 }
 function press(id,k){
- if(entry.open||modal.open||keys.has(id))return
+ if(rankDialog.open||entry.open||modal.open||keys.has(id))return
  if(!ctx&&window.AudioContext)ctx=new AudioContext()
  if(ctx?.state==='suspended')ctx.resume()
  keys.set(id,k)
@@ -104,13 +157,13 @@ for(const el of [canvas,$('#fire'),$('#left'),$('#right')]){
 }
 const bindings={Space:'fire',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right'}
 window.onkeydown=e=>{
- if(entry.open||e.isComposing)return
+ if(rankDialog.open||entry.open||e.isComposing)return
  if(e.code==='KeyP'&&!e.repeat){if(!modal.open)pause();else if(mode!=='end')modal.close()}
  if(modal.open||!bindings[e.code])return
  e.preventDefault();if(!e.repeat)press(e.code,bindings[e.code])
 }
 window.onkeyup=e=>release(e.code)
-window.onblur=()=>{keys.clear();charge=0;if(mode==='play'||mode==='launch')pause()}
+window.onblur=()=>{keys.clear();charge=0;if(!rankDialog.open&&(mode==='play'||mode==='launch'))pause()}
 function award(x,y,n){
  score+=n;hud();beep(n>=500?900:530,.15,1200)
  fx.push({x,y,n,t:time})
@@ -313,7 +366,7 @@ function draw(){
 }
 let last=0,acc=0
 function frame(now){
- if(!entry.open&&!modal.open){
+ if(!rankDialog.open&&!entry.open&&!modal.open){
   acc+=Math.min(.05,(now-last)/1000)
   while(acc>=dt){step();acc-=dt}
   draw()
